@@ -63,6 +63,26 @@ export function ingredientValue(stock: number, costPerUnit: number): number {
   return Math.round(stock * costPerUnit);
 }
 
+/**
+ * Menjaga input angka desimal di sisi klien: hanya digit dan satu pemisah
+ * desimal (titik/koma), maksimal 2 angka di belakangnya. Server tetap
+ * memvalidasi ulang — ini hanya mencegah huruf sempat diketik.
+ */
+export function sanitizeDecimalInput(raw: string): string {
+  const clean = raw.replace(/[^\d.,]/g, "");
+  const separatorIndex = clean.search(/[.,]/);
+  if (separatorIndex === -1) return clean;
+
+  const integerPart =
+    separatorIndex === 0 ? "0" : clean.slice(0, separatorIndex);
+  const fraction = clean
+    .slice(separatorIndex + 1)
+    .replace(/[.,]/g, "")
+    .slice(0, 2);
+
+  return `${integerPart}${clean[separatorIndex]}${fraction}`;
+}
+
 export type LowStockItem = {
   id: string;
   name: string;

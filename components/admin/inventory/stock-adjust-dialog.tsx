@@ -24,7 +24,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { adjustStockAction } from "@/lib/action";
-import { formatQuantity } from "@/lib/inventory";
+import { formatQuantity, sanitizeDecimalInput } from "@/lib/inventory";
 import type { IngredientUnit } from "@/lib/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 
@@ -200,7 +200,9 @@ export function StockAdjustDialog({
               id="stock-amount"
               inputMode="decimal"
               value={value}
-              onChange={(event) => setValue(event.target.value)}
+              onChange={(event) =>
+                setValue(sanitizeDecimalInput(event.target.value))
+              }
               placeholder={mode === "adjustment" ? "Contoh: 12.5" : "Contoh: 2.5"}
               className="h-10 rounded-lg tnum"
               autoComplete="off"

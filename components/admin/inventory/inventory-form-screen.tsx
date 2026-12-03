@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createIngredientAction, updateIngredientAction } from "@/lib/action";
-import { INVENTORY_UNITS } from "@/lib/inventory";
+import { INVENTORY_UNITS, sanitizeDecimalInput } from "@/lib/inventory";
 import type { IngredientUnit } from "@/lib/generated/prisma/enums";
 
 export interface SupplierOption {
@@ -170,7 +170,9 @@ export function InventoryFormScreen({
                 name="stock"
                 inputMode="decimal"
                 value={stock}
-                onChange={(event) => setStock(event.target.value)}
+                onChange={(event) =>
+                  setStock(sanitizeDecimalInput(event.target.value))
+                }
                 placeholder="0"
                 className="h-10 rounded-lg tnum"
                 autoComplete="off"
@@ -192,7 +194,9 @@ export function InventoryFormScreen({
               name="minStock"
               inputMode="decimal"
               value={minStock}
-              onChange={(event) => setMinStock(event.target.value)}
+              onChange={(event) =>
+                setMinStock(sanitizeDecimalInput(event.target.value))
+              }
               placeholder="Contoh: 5"
               className="h-10 rounded-lg tnum"
               autoComplete="off"

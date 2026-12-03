@@ -32,7 +32,9 @@ export function SupplierFormScreen({
 
   const [name, setName] = useState(supplier?.name ?? "");
   const [contact, setContact] = useState(supplier?.contact ?? "");
-  const [phone, setPhone] = useState(supplier?.phone ?? "");
+  const [phone, setPhone] = useState(
+    (supplier?.phone ?? "").replace(/\D/g, "").slice(0, 30)
+  );
   const [email, setEmail] = useState(supplier?.email ?? "");
   const [address, setAddress] = useState(supplier?.address ?? "");
   const [isActive, setIsActive] = useState(supplier?.isActive ?? true);
@@ -110,9 +112,14 @@ export function SupplierFormScreen({
             <Input
               id="phone"
               name="phone"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
               value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="0812-3456-7890"
+              onChange={(event) =>
+                setPhone(event.target.value.replace(/\D/g, "").slice(0, 30))
+              }
+              placeholder="081234567890"
               maxLength={30}
               className="h-10 rounded-lg tnum"
             />

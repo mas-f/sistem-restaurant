@@ -102,10 +102,6 @@ export default async function Home() {
           );
         })}
       </ul>
-
-      <p className="text-center text-xs text-muted-foreground">
-Mode demo · database aktif
-      </p>
     </div>
   );
 }

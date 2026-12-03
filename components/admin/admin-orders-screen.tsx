@@ -88,6 +88,17 @@ export function AdminOrdersScreen({
 
   const isFiltered = status !== "ALL" || query.trim().length > 0;
 
+  // Bawa filter aktif ke URL detail supaya tombol "Kembali" mengembalikan
+  // pengguna ke daftar dengan posisi yang sama.
+  const detailHref = (order: Order) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (status !== "ALL") params.set("status", status);
+    if (page > 1) params.set("page", String(page));
+    const queryString = params.toString();
+    return `/admin/orders/${order.id}${queryString ? `?${queryString}` : ""}`;
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -150,6 +161,7 @@ export function AdminOrdersScreen({
       >
         <OrdersTable
           orders={orders}
+          detailHref={detailHref}
           emptyTitle={isFiltered ? "Tidak ada order yang cocok" : "Belum ada order"}
           emptyHint={
             isFiltered

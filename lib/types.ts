@@ -107,7 +107,6 @@ export interface OrderItem {
   modifierNames: string[];
   modifierDelta: number;
   note: string;
-  station: string;
   /** Hanya diisi dari keranjang tamu; order lama/DB tidak menyimpannya. */
   imageUrl?: string;
 }
@@ -200,8 +199,6 @@ export interface Shift {
 
 // View model khusus menu tamu yang kini dibaca dari database. Tipe `Product`
 // di atas tetap dipakai layar yang masih mock agar migrasi berjalan bertahap.
-export type MenuStation = "Grill" | "Wok" | "Bar";
-
 export interface MenuCategory {
   id: string;
   name: string;
@@ -214,7 +211,6 @@ export interface MenuProduct {
   price: number;
   imageUrl: string;
   categoryId: string;
-  station: MenuStation;
   available: boolean;
   portions: number;
 }

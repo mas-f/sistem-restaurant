@@ -71,7 +71,6 @@ export function MenuScreen({
       modifierNames: [],
       modifierDelta: 0,
       note,
-      station: p.station,
       imageUrl: p.imageUrl,
     });
     toast({

@@ -146,8 +146,6 @@ export const sessions: TableSession[] = [
   { id: "ses-4", tableId: "tbl-10", guests: 5, startedAt: at("2026-10-06T12:02:00"), billStatus: "NOT_REQUESTED", orderIds: ["ord-5"] },
 ];
 
-const station = (p: string) => (p === "cat-4" ? "Bar" : p === "cat-3" ? "Wok" : "Grill");
-
 function item(
   order: string,
   idx: number,
@@ -165,7 +163,6 @@ function item(
     modifierNames: [] as string[],
     modifierDelta: 0,
     note: "",
-    station: station(p.categoryId),
     ...extra,
   };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
@@ -20,9 +21,17 @@ const label: Record<PaymentMethod, string> = {
   CASH: "Tunai",
 };
 
-export function PaymentsScreen({ payments }: { payments: PaymentView[] }) {
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
+export function PaymentsScreen({
+  payments,
+  initialQuery = "",
+  initialPage = 1,
+}: {
+  payments: PaymentView[];
+  initialQuery?: string;
+  initialPage?: number;
+}) {
+  const [query, setQuery] = useState(initialQuery);
+  const [page, setPage] = useState(initialPage);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -53,6 +62,17 @@ export function PaymentsScreen({ payments }: { payments: PaymentView[] }) {
   const rangeStart =
     filtered.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
   const rangeEnd = Math.min(currentPage * PAGE_SIZE, filtered.length);
+
+  // Bawa pencarian & halaman aktif ke URL detail agar tombol kembali
+  // mengembalikan pengguna ke posisi yang sama.
+  const detailHref = (payment: PaymentView) => {
+    const params = new URLSearchParams();
+    const q = query.trim();
+    if (q) params.set("q", q);
+    if (currentPage > 1) params.set("page", String(currentPage));
+    const queryString = params.toString();
+    return `/admin/payments/${payment.id}${queryString ? `?${queryString}` : ""}`;
+  };
 
   const updateQuery = (value: string) => {
     setQuery(value);
@@ -104,7 +124,7 @@ export function PaymentsScreen({ payments }: { payments: PaymentView[] }) {
 
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-sm">
+          <table className="w-full min-w-[980px] text-sm">
             <thead>
               <tr className="border-b border-border bg-secondary/60 text-left text-xs font-bold tracking-wide text-muted-foreground uppercase">
                 <th className="px-4 py-2.5">Kode</th>
@@ -115,13 +135,14 @@ export function PaymentsScreen({ payments }: { payments: PaymentView[] }) {
                 <th className="px-4 py-2.5">Kasir</th>
                 <th className="px-4 py-2.5">Waktu</th>
                 <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {pageItems.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="px-4 py-10 text-center text-sm text-muted-foreground"
                   >
                     Tidak ada pembayaran yang cocok dengan pencarian.
@@ -131,13 +152,16 @@ export function PaymentsScreen({ payments }: { payments: PaymentView[] }) {
                 pageItems.map((p) => (
                   <tr key={p.id} className="hover:bg-secondary/40">
                     <td className="tnum px-4 py-3 font-semibold">
-                      <span className="flex items-center gap-2">
+                      <Link
+                        href={detailHref(p)}
+                        className="inline-flex items-center gap-2 hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      >
                         <ReceiptText
                           className="size-3.5 text-muted-foreground"
                           aria-hidden
                         />
                         {p.code}
-                      </span>
+                      </Link>
                     </td>
                     <td className="tnum px-4 py-3 text-muted-foreground">
                       <span
@@ -165,6 +189,15 @@ export function PaymentsScreen({ payments }: { payments: PaymentView[] }) {
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={p.status} />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Link
+                        href={detailHref(p)}
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-xs font-bold transition hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      >
+                        Detail
+                        <ChevronRight className="size-3.5" aria-hidden />
+                      </Link>
                     </td>
                   </tr>
                 ))

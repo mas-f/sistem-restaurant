@@ -2,8 +2,6 @@ import "dotenv/config";
 import argon2 from "argon2"
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../lib/generated/prisma/client";
-import { stationForCategory } from "../lib/menu";
-import { toDbStation } from "../lib/order-utils";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
@@ -230,7 +228,6 @@ function buildDemoItems(specs: DemoItem[], products: DemoProduct[]) {
       productName: product.name,
       quantity: spec.quantity,
       unitPrice: product.price,
-      station: toDbStation(stationForCategory(product.category)),
       note: spec.note ?? "",
     };
   });

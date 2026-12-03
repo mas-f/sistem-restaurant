@@ -136,12 +136,6 @@ enum PaymentStatus {
   refunded
 }
 
-enum Station {
-  grill
-  wok
-  bar
-}
-
 model TableSession {
   id         String        @id @default(uuid())
   tableId    String
@@ -191,7 +185,6 @@ model OrderItem {
   productName String
   quantity    Int
   unitPrice   Int
-  station     Station @default(grill)
   note        String  @default("")
 
   order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)

@@ -26,7 +26,6 @@ type DbBillStatus = "not_requested" | "requested" | "processing" | "paid";
 type DbKitchenStatus = "new" | "accepted" | "preparing" | "ready";
 type DbPaymentMethod = "cash" | "qris";
 type DbPaymentStatus = "pending" | "paid" | "failed" | "refunded";
-type DbStation = "grill" | "wok" | "bar";
 
 const TABLE_STATUS_TO_UI: Record<DbTableStatus, TableStatus> = {
   available: "AVAILABLE",
@@ -71,12 +70,6 @@ const PAYMENT_STATUS_TO_UI: Record<DbPaymentStatus, PaymentStatus> = {
   refunded: "REFUNDED",
 };
 
-const STATION_TO_UI: Record<DbStation, string> = {
-  grill: "Grill",
-  wok: "Wok",
-  bar: "Bar",
-};
-
 export type OrderRow = {
   id: string;
   code: string;
@@ -95,7 +88,6 @@ export type OrderRow = {
     productName: string;
     quantity: number;
     unitPrice: number;
-    station: DbStation;
     note: string;
     /** Ikut hanya bila query menyertakan relasi produk (mis. halaman lacak). */
     product?: { imageUrl: string } | null;
@@ -158,7 +150,6 @@ export function toUiOrder(
       modifierNames: [],
       modifierDelta: 0,
       note: item.note,
-      station: STATION_TO_UI[item.station],
       imageUrl: item.product?.imageUrl,
     })),
     createdAt: row.createdAt.toISOString(),
@@ -238,6 +229,98 @@ export interface OrdersPageResult {
   showingTo: number;
 }
 
+export type OrderDetailItem = {
+  id: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  note: string;
+  imageUrl: string | null;
+};
+
+export type OrderDetailPayment = {
+  code: string;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  paidAt: string;
+  amountReceived: number | null;
+  change: number | null;
+  cashierName: string | null;
+};
+
+export type OrderDetail = {
+  id: string;
+  code: string;
+  tableCode: string;
+  status: OrderStatus;
+  kitchenStatus: KitchenStatus;
+  subtotal: number;
+  total: number;
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+  paid: boolean;
+  session: {
+    guests: number;
+    openedAt: string;
+    closedAt: string | null;
+    billStatus: BillStatus;
+    table: {
+      code: string;
+      area: string;
+      seats: number;
+    };
+  };
+  items: OrderDetailItem[];
+  payment: OrderDetailPayment | null;
+};
+
+export type PaymentDetailItem = {
+  id: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  note: string;
+  imageUrl: string | null;
+};
+
+export type PaymentDetailOrder = {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  kitchenStatus: KitchenStatus;
+  total: number;
+  note: string;
+  createdAt: string;
+  items: PaymentDetailItem[];
+};
+
+export type PaymentDetail = {
+  id: string;
+  code: string;
+  amount: number;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amountReceived: number | null;
+  change: number | null;
+  paidAt: string;
+  createdAt: string;
+  updatedAt: string;
+  cashierName: string | null;
+  session: {
+    guests: number;
+    openedAt: string;
+    closedAt: string | null;
+    billStatus: BillStatus;
+    table: {
+      code: string;
+      area: string;
+      seats: number;
+    };
+  };
+  orders: PaymentDetailOrder[];
+};
+
 /**
  * Satu halaman daftar order untuk admin: filter status + pencarian kode
  * order/meja dijalankan di database, bukan di client, supaya pagination
@@ -302,6 +385,76 @@ export async function getOrdersPage({
     totalPages,
     showingFrom: total === 0 ? 0 : (currentPage - 1) * safePageSize + 1,
     showingTo: Math.min(currentPage * safePageSize, total),
+  };
+}
+
+/**
+ * Detail satu order untuk halaman admin. Relasi yang diambil sengaja dibatasi
+ * pada yang ditampilkan: item (+ gambar produk), sesi/meja, dan pembayaran.
+ */
+export async function getOrderDetail(id: string): Promise<OrderDetail | null> {
+  const row = await prisma.order.findUnique({
+    where: { id },
+    include: {
+      items: {
+        orderBy: { id: "asc" },
+        include: { product: { select: { imageUrl: true } } },
+      },
+      session: {
+        include: {
+          table: { select: { code: true, area: true, seats: true } },
+        },
+      },
+      payment: {
+        include: { cashier: { select: { name: true } } },
+      },
+    },
+  });
+
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    code: row.code,
+    tableCode: row.tableCode,
+    status: ORDER_STATUS_TO_UI[row.status],
+    kitchenStatus: KITCHEN_STATUS_TO_UI[row.kitchenStatus],
+    subtotal: row.subtotal,
+    total: row.total,
+    note: row.note,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    paid: row.paymentId != null,
+    session: {
+      guests: row.session.guests,
+      openedAt: row.session.openedAt.toISOString(),
+      closedAt: row.session.closedAt?.toISOString() ?? null,
+      billStatus: BILL_STATUS_TO_UI[row.session.billStatus],
+      table: {
+        code: row.session.table.code,
+        area: row.session.table.area,
+        seats: row.session.table.seats,
+      },
+    },
+    items: row.items.map((item) => ({
+      id: item.id,
+      productName: item.productName,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      note: item.note,
+      imageUrl: item.product?.imageUrl ?? null,
+    })),
+    payment: row.payment
+      ? {
+          code: row.payment.code,
+          method: PAYMENT_METHOD_TO_UI[row.payment.method],
+          status: PAYMENT_STATUS_TO_UI[row.payment.status],
+          paidAt: row.payment.paidAt.toISOString(),
+          amountReceived: row.payment.amountReceived,
+          change: row.payment.change,
+          cashierName: row.payment.cashier?.name ?? null,
+        }
+      : null,
   };
 }
 
@@ -424,6 +577,79 @@ export async function getReceiptByCode(
         quantity: item.quantity,
         unitPrice: item.unitPrice,
         note: item.note,
+      })),
+    })),
+  };
+}
+
+/**
+ * Detail satu pembayaran untuk admin: payment, kasir, sesi/meja, dan seluruh
+ * order yang dilunasi dalam transaksi ini beserta itemnya.
+ */
+export async function getPaymentDetail(
+  id: string
+): Promise<PaymentDetail | null> {
+  const row = await prisma.payment.findUnique({
+    where: { id },
+    include: {
+      cashier: { select: { name: true } },
+      session: {
+        include: {
+          table: { select: { code: true, area: true, seats: true } },
+        },
+      },
+      orders: {
+        orderBy: { createdAt: "asc" },
+        include: {
+          items: {
+            orderBy: { id: "asc" },
+            include: { product: { select: { imageUrl: true } } },
+          },
+        },
+      },
+    },
+  });
+
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    code: row.code,
+    amount: row.amount,
+    method: PAYMENT_METHOD_TO_UI[row.method],
+    status: PAYMENT_STATUS_TO_UI[row.status],
+    amountReceived: row.amountReceived,
+    change: row.change,
+    paidAt: row.paidAt.toISOString(),
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    cashierName: row.cashier?.name ?? null,
+    session: {
+      guests: row.session.guests,
+      openedAt: row.session.openedAt.toISOString(),
+      closedAt: row.session.closedAt?.toISOString() ?? null,
+      billStatus: BILL_STATUS_TO_UI[row.session.billStatus],
+      table: {
+        code: row.session.table.code,
+        area: row.session.table.area,
+        seats: row.session.table.seats,
+      },
+    },
+    orders: row.orders.map((order) => ({
+      id: order.id,
+      code: order.code,
+      status: ORDER_STATUS_TO_UI[order.status],
+      kitchenStatus: KITCHEN_STATUS_TO_UI[order.kitchenStatus],
+      total: order.total,
+      note: order.note,
+      createdAt: order.createdAt.toISOString(),
+      items: order.items.map((item) => ({
+        id: item.id,
+        productName: item.productName,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        note: item.note,
+        imageUrl: item.product?.imageUrl ?? null,
       })),
     })),
   };

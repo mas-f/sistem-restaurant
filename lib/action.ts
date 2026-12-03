@@ -8,14 +8,9 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isUserRole, ROLE_PATH, type UserRole } from "@/lib/auth-types";
 import { removeProductImage } from "@/lib/supabase-storage";
-import { stationForCategory } from "@/lib/menu";
 import { isIngredientUnit } from "@/lib/inventory";
 import type { IngredientUnit } from "@/lib/generated/prisma/enums";
-import {
-  makeOrderCode,
-  toDbPaymentMethod,
-  toDbStation,
-} from "@/lib/order-utils";
+import { makeOrderCode, toDbPaymentMethod } from "@/lib/order-utils";
 import type { PaymentMethod } from "@/lib/types";
 
 export const loginAction = async (_prevState: { error?: string }, formData: FormData): Promise<{ error?: string }> => {
@@ -979,7 +974,6 @@ export const createOrderAction = async (
       productName: product.name,
       quantity: item.quantity,
       unitPrice: product.price,
-      station: toDbStation(stationForCategory(product.category)),
       note: item.note,
     };
   });

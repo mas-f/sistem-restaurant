@@ -275,6 +275,52 @@ export type OrderDetail = {
   payment: OrderDetailPayment | null;
 };
 
+export type PaymentDetailItem = {
+  id: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  note: string;
+  imageUrl: string | null;
+};
+
+export type PaymentDetailOrder = {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  kitchenStatus: KitchenStatus;
+  total: number;
+  note: string;
+  createdAt: string;
+  items: PaymentDetailItem[];
+};
+
+export type PaymentDetail = {
+  id: string;
+  code: string;
+  amount: number;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amountReceived: number | null;
+  change: number | null;
+  paidAt: string;
+  createdAt: string;
+  updatedAt: string;
+  cashierName: string | null;
+  session: {
+    guests: number;
+    openedAt: string;
+    closedAt: string | null;
+    billStatus: BillStatus;
+    table: {
+      code: string;
+      area: string;
+      seats: number;
+    };
+  };
+  orders: PaymentDetailOrder[];
+};
+
 /**
  * Satu halaman daftar order untuk admin: filter status + pencarian kode
  * order/meja dijalankan di database, bukan di client, supaya pagination
@@ -531,6 +577,79 @@ export async function getReceiptByCode(
         quantity: item.quantity,
         unitPrice: item.unitPrice,
         note: item.note,
+      })),
+    })),
+  };
+}
+
+/**
+ * Detail satu pembayaran untuk admin: payment, kasir, sesi/meja, dan seluruh
+ * order yang dilunasi dalam transaksi ini beserta itemnya.
+ */
+export async function getPaymentDetail(
+  id: string
+): Promise<PaymentDetail | null> {
+  const row = await prisma.payment.findUnique({
+    where: { id },
+    include: {
+      cashier: { select: { name: true } },
+      session: {
+        include: {
+          table: { select: { code: true, area: true, seats: true } },
+        },
+      },
+      orders: {
+        orderBy: { createdAt: "asc" },
+        include: {
+          items: {
+            orderBy: { id: "asc" },
+            include: { product: { select: { imageUrl: true } } },
+          },
+        },
+      },
+    },
+  });
+
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    code: row.code,
+    amount: row.amount,
+    method: PAYMENT_METHOD_TO_UI[row.method],
+    status: PAYMENT_STATUS_TO_UI[row.status],
+    amountReceived: row.amountReceived,
+    change: row.change,
+    paidAt: row.paidAt.toISOString(),
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    cashierName: row.cashier?.name ?? null,
+    session: {
+      guests: row.session.guests,
+      openedAt: row.session.openedAt.toISOString(),
+      closedAt: row.session.closedAt?.toISOString() ?? null,
+      billStatus: BILL_STATUS_TO_UI[row.session.billStatus],
+      table: {
+        code: row.session.table.code,
+        area: row.session.table.area,
+        seats: row.session.table.seats,
+      },
+    },
+    orders: row.orders.map((order) => ({
+      id: order.id,
+      code: order.code,
+      status: ORDER_STATUS_TO_UI[order.status],
+      kitchenStatus: KITCHEN_STATUS_TO_UI[order.kitchenStatus],
+      total: order.total,
+      note: order.note,
+      createdAt: order.createdAt.toISOString(),
+      items: order.items.map((item) => ({
+        id: item.id,
+        productName: item.productName,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        note: item.note,
+        imageUrl: item.product?.imageUrl ?? null,
       })),
     })),
   };

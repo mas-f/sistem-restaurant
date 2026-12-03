@@ -26,7 +26,18 @@ export function TimeLabel({
     return <span className={cn("tnum", className)}>—</span>;
   }
 
-  const d = variant === "date" ? new Date(`${iso}T00:00:00`) : new Date(iso);
+  // `variant="date"` bisa menerima tanggal saja ("YYYY-MM-DD") atau timestamp
+  // penuh dari database. Jangan tempelkan "T00:00:00" ke timestamp penuh —
+  // itu menghasilkan "Invalid Date".
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+  const d =
+    variant === "date" && dateOnly
+      ? new Date(`${iso}T00:00:00`)
+      : new Date(iso);
+
+  if (Number.isNaN(d.getTime())) {
+    return <span className={cn("tnum", className)}>—</span>;
+  }
 
   return (
     <span className={cn("tnum", className)}>

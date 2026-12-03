@@ -41,7 +41,9 @@ export const CategoryFormScreen = ({ category }: { category?: CategoryFormData }
   const isEdit = Boolean(category);
   const [state, formAction, pending] = useActionState(isEdit ? updateCategoryAction : createCategoryAction, {});
   const [name, setName] = useState(category?.name ?? "");
-  const [sortOrder, setSortOrder] = useState(category?.sortOrder ?? 0);
+  const [sortOrder, setSortOrder] = useState(
+    category ? String(category.sortOrder) : "0"
+  );
 
   const previewSlug = slugify(name) || category?.slug || "";
 
@@ -113,10 +115,13 @@ export const CategoryFormScreen = ({ category }: { category?: CategoryFormData }
           <Input
             id="sortOrder"
             name="sortOrder"
-            type="number"
-            min={0}
+            inputMode="numeric"
             value={sortOrder}
-            onChange={(e) => setSortOrder(Math.max(0, Number.parseInt(e.target.value, 10) || 0))}
+            onChange={(e) =>
+              setSortOrder(e.target.value.replace(/\D/g, ""))
+            }
+            placeholder="0"
+            autoComplete="off"
             className="h-10 w-28 rounded-lg tnum"
           />
           <p className="text-xs text-muted-foreground">

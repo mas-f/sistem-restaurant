@@ -91,13 +91,18 @@ function parseCategoryForm(
     return { error: "Slug tidak valid. Gunakan huruf, angka, atau tanda minus." };
   }
 
-  const sortOrder =
-    typeof sortOrderRaw === "string" && sortOrderRaw.trim()
-      ? Number.parseInt(sortOrderRaw, 10)
-      : 0;
+  let sortOrder = 0;
+  if (typeof sortOrderRaw === "string" && sortOrderRaw.trim()) {
+    const raw = sortOrderRaw.trim();
+    // Strict digits saja — parseInt("12abc") akan diam-diam menyimpan 12.
+    if (!/^\d+$/.test(raw)) {
+      return { error: "Urutan harus berupa angka 0 atau lebih." };
+    }
 
-  if (!Number.isInteger(sortOrder) || sortOrder < 0) {
-    return { error: "Urutan harus berupa angka 0 atau lebih." };
+    sortOrder = Number.parseInt(raw, 10);
+    if (!Number.isSafeInteger(sortOrder)) {
+      return { error: "Urutan terlalu besar." };
+    }
   }
 
   return { name: trimmedName, slug, sortOrder };
@@ -417,7 +422,7 @@ export const deleteProductAction = async (
 
 export interface RecipeLineInput {
   ingredientId: string;
-  quantity: number;
+  quantity: number | string;
 }
 
 export interface RecipeFormState {
@@ -462,15 +467,12 @@ export const saveProductRecipeAction = async (
     }
     seen.add(ingredientId);
 
-    const quantity = Number(item.quantity);
-    if (!Number.isFinite(quantity) || quantity <= 0) {
-      return { error: "Jumlah bahan harus lebih dari 0." };
-    }
-    if (quantity > STOCK_MAX) {
-      return { error: "Jumlah bahan terlalu besar." };
-    }
-    if (Math.abs(quantity * 100 - Math.round(quantity * 100)) > 1e-6) {
-      return { error: "Jumlah bahan maksimal 2 angka desimal." };
+    const quantity = parseRecipeQuantity(item.quantity);
+    if (quantity === null) {
+      return {
+        error:
+          "Jumlah bahan harus berupa angka lebih dari 0 (maksimal 2 angka desimal).",
+      };
     }
 
     parsed.push({
@@ -1372,6 +1374,27 @@ const INGREDIENT_NAME_MAX = 80;
 const INGREDIENT_COST_MAX = 100_000_000;
 const STOCK_NOTE_MAX = 200;
 
+/**
+ * Jumlah bahan resep menerima angka atau string (koma/titik desimal).
+ * Regex ketat dipakai agar notasi seperti `1e3` / `0x10` tidak lolos
+ * menjadi angka yang tidak dimaksudkan.
+ */
+function parseRecipeQuantity(raw: unknown): number | null {
+  const text =
+    typeof raw === "number"
+      ? String(raw)
+      : typeof raw === "string"
+        ? raw.trim().replace(",", ".")
+        : "";
+
+  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null;
+
+  const value = Number(text);
+  if (!Number.isFinite(value) || value <= 0 || value > STOCK_MAX) return null;
+
+  return value;
+}
+
 function parseStockDecimal(
   raw: FormDataEntryValue | null,
   label: string
@@ -1908,10 +1931,17 @@ function parseSupplierForm(
     return { error: "Format email supplier tidak valid." };
   }
 
+  const trimmedPhone = typeof phone === "string" ? phone.trim() : "";
+  if (trimmedPhone && !/^\d{6,30}$/.test(trimmedPhone)) {
+    return {
+      error: "Nomor telepon hanya boleh berisi angka (6–30 digit).",
+    };
+  }
+
   return {
     name: trimmedName,
     contact: typeof contact === "string" ? contact.trim().slice(0, 80) : "",
-    phone: typeof phone === "string" ? phone.trim().slice(0, 30) : "",
+    phone: trimmedPhone.slice(0, 30),
     email: trimmedEmail.slice(0, 120),
     address: typeof address === "string" ? address.trim().slice(0, 200) : "",
     isActive: formData.get("isActive") !== "false",

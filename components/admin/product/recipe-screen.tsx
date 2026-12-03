@@ -18,7 +18,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { saveProductRecipeAction } from "@/lib/action";
-import { formatQuantity, UNIT_ABBREVIATION } from "@/lib/inventory";
+import {
+  formatQuantity,
+  sanitizeDecimalInput,
+  UNIT_ABBREVIATION,
+} from "@/lib/inventory";
 import {
   availabilityFromLines,
   availabilityReason,
@@ -147,7 +151,7 @@ export function RecipeScreen({
         product.id,
         rows.map((row) => ({
           ingredientId: row.ingredientId,
-          quantity: Number(row.quantity.replace(",", ".")),
+          quantity: row.quantity,
         }))
       );
 
@@ -350,7 +354,9 @@ export function RecipeScreen({
                         inputMode="decimal"
                         value={row.quantity}
                         onChange={(event) =>
-                          updateRow(row.key, { quantity: event.target.value })
+                          updateRow(row.key, {
+                            quantity: sanitizeDecimalInput(event.target.value),
+                          })
                         }
                         placeholder="0,15"
                         className="h-10 rounded-lg tnum"
